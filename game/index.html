@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Twin Atlas — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #141021; color: #f3ead8; font-family: Georgia, 'Times New Roman', serif; }
+  #app { width: 1280px; height: 800px; margin: 0 auto; padding: 22px 24px 18px; display: flex; flex-direction: column; position: relative;
+         background: radial-gradient(1100px 620px at 50% -10%, #33245c 0%, #1d1533 55%, #141021 100%); }
+  header { display: flex; align-items: center; gap: 18px; }
+  #brand { min-width: 300px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: 1px; color: #ffd98a; font-variant: small-caps; }
+  #subtitle { font-size: 14px; color: #c9b8e8; font-style: italic; margin-top: 2px; }
+  #plate { flex: 1; text-align: center; }
+  #platename { font-size: 24px; color: #fff3d6; }
+  #platesub { font-size: 14px; color: #b7a6dd; font-style: italic; }
+  #hud { display: flex; gap: 10px; align-items: stretch; }
+  .stat { background: rgba(255,244,214,.07); border: 1px solid #6b549e; border-radius: 10px; padding: 6px 14px; text-align: center; min-width: 104px; }
+  .stat .label { font-size: 11px; letter-spacing: 2px; color: #c9b8e8; text-transform: uppercase; font-family: Verdana, sans-serif; }
+  .stat .value { font-size: 26px; color: #ffd98a; line-height: 1.15; font-family: Verdana, sans-serif; font-weight: bold; }
+  .stat .value small { font-size: 13px; color: #c9b8e8; font-weight: normal; }
+  #remain .value { color: #8be9c9; }
+  #timerbar { height: 8px; background: #2a1e47; border: 1px solid #6b549e; border-radius: 5px; margin: 14px 0 0; overflow: hidden; }
+  #timerfill { height: 100%; width: 100%; background: linear-gradient(90deg, #ffb35c, #ffd98a, #8be9c9); transition: width .25s linear; }
+  #timerfill.low { background: linear-gradient(90deg, #ff6b6b, #ffb35c); }
+  #panels { display: flex; gap: 32px; margin: auto 0; }
+  .panelwrap { position: relative; }
+  .paneltag { position: absolute; top: 10px; left: 12px; z-index: 3; background: rgba(20,16,33,.72); color: #ffd98a;
+              border: 1px solid #ffd98a; border-radius: 999px; padding: 3px 12px; font-size: 13px; letter-spacing: 2px;
+              font-family: Verdana, sans-serif; pointer-events: none; }
+  canvas.panel { display: block; width: 600px; height: 540px; border: 3px solid #8a6fc9; border-radius: 12px; cursor: crosshair;
+                 box-shadow: 0 10px 34px rgba(0,0,0,.5); background: #222; }
+  canvas.panel.shake { animation: shake .32s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+  #toast { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); z-index: 5; pointer-events: none;
+           background: rgba(20,16,33,.85); border: 2px solid #8be9c9; color: #d9fff1; border-radius: 999px;
+           padding: 7px 20px; font-size: 18px; white-space: nowrap; opacity: 0; transition: opacity .18s; font-family: Verdana, sans-serif; }
+  #toast.show { opacity: 1; }
+  #toast.bad { border-color: #ff8f8f; color: #ffe1e1; }
+  footer { display: flex; align-items: center; gap: 10px; }
+  button { font-family: Verdana, sans-serif; font-size: 15px; font-weight: bold; color: #241a3d; background: linear-gradient(#ffe3a3, #ffcf6e);
+           border: 2px solid #8a6a1f; border-radius: 999px; padding: 9px 18px; cursor: pointer; }
+  button:hover { filter: brightness(1.07); }
+  button.ghost { background: rgba(255,244,214,.08); color: #f3ead8; border-color: #6b549e; }
+  button.on { background: linear-gradient(#a7f3d8, #5fd6ae); border-color: #1f7a5c; color: #0d3327; }
+  button:disabled { opacity: .45; cursor: default; }
+  #dots { display: flex; gap: 7px; margin: 0 6px; }
+  .dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid #8a6fc9; background: transparent; }
+  .dot.done { background: #8be9c9; border-color: #8be9c9; }
+  .dot.now { background: #ffd98a; border-color: #ffd98a; box-shadow: 0 0 10px #ffd98a; }
+  #controls { margin-left: auto; font-size: 13.5px; color: #b7a6dd; text-align: right; line-height: 1.45; }
+  #overlay { display: none; position: absolute; inset: 0; z-index: 10; background: rgba(16,11,30,.46);
+             align-items: center; justify-content: center; }
+  #card { width: 610px; background: linear-gradient(160deg, #2c1f52, #1d1533); border: 3px solid #ffd98a; border-radius: 18px;
+          padding: 30px 42px; text-align: center; box-shadow: 0 24px 70px rgba(0,0,0,.65); }
+  #card h2 { margin: 0 0 8px; font-size: 40px; color: #ffd98a; font-variant: small-caps; letter-spacing: 1px; }
+  #card p { font-size: 18px; line-height: 1.55; color: #efe6ff; margin: 8px 0; }
+  #card .stars { font-size: 46px; letter-spacing: 10px; color: #ffd98a; margin: 6px 0; }
+  #card .stars .off { color: #55467e; }
+  #card .row { display: flex; gap: 14px; justify-content: center; margin-top: 18px; }
+  #card table { margin: 12px auto 4px; font-size: 17px; border-collapse: collapse; }
+  #card td { padding: 3px 18px; text-align: left; color: #d9ccff; }
+  #card td:last-child { text-align: right; color: #ffd98a; font-family: Verdana, sans-serif; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="brand">
+      <h1>The Twin Atlas</h1>
+      <div id="subtitle">spot the difference, plate by plate</div>
+    </div>
+    <div id="plate">
+      <div id="platename">Plate I · Harbor Dawn</div>
+      <div id="platesub">two harbors, one secret</div>
+    </div>
+    <div id="hud">
+      <div class="stat" id="remain"><div class="label">Still hidden</div><div class="value" id="remainvalue">5</div></div>
+      <div class="stat"><div class="label">Time</div><div class="value" id="timevalue">2:30</div></div>
+      <div class="stat"><div class="label">Score</div><div class="value" id="scorevalue">0</div></div>
+    </div>
+  </header>
+  <div id="timerbar"><div id="timerfill"></div></div>
+  <div id="panels">
+    <div class="panelwrap"><div class="paneltag">ORIGINAL</div><canvas class="panel" id="left" width="600" height="540"></canvas></div>
+    <div class="panelwrap"><div class="paneltag">THE TWIN</div><canvas class="panel" id="right" width="600" height="540"></canvas></div>
+  </div>
+  <div id="toast"></div>
+  <footer>
+    <button id="hintbtn">Hint · 3</button>
+    <button id="lensbtn" class="ghost">Magnifier (Z)</button>
+    <button id="pausebtn" class="ghost">Pause</button>
+    <button id="restartbtn" class="ghost">Restart plate</button>
+    <button id="soundbtn" class="ghost">Sound on</button>
+    <div id="dots"></div>
+    <div id="controls">Click either picture to mark a difference · wrong marks cost 5 seconds<br>
+    Arrows move the reticle · Enter marks · Tab switches picture · H hint · P pause</div>
+  </footer>
+  <div id="overlay"><div id="card"></div></div>
+</div>
+<noscript>The Twin Atlas needs JavaScript, a mouse and a keyboard.</noscript>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
